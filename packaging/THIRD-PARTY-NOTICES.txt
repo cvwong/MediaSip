@@ -1,0 +1,23 @@
+MediaSip bundles standalone binaries downloaded from GitHub Releases:
+
+  SpotDL (spotDL/spotify-downloader)
+    Project : https://github.com/spotDL/spotify-downloader
+    Source  : https://github.com/spotDL/spotify-downloader/releases
+    License : MIT (see the project repository for details)
+
+  yt-dlp (yt-dlp/yt-dlp)
+    Project : https://github.com/yt-dlp/yt-dlp
+    Source  : https://github.com/yt-dlp/yt-dlp/releases
+    License : Unlicense (see the project repository for details)
+
+The standalone SpotDL build also contains its own Python dependencies and the
+standalone yt-dlp build contains its own dependencies. Their licenses belong to
+their respective authors; refer to the upstream projects and their release
+archives for the complete license texts.
+
+The third-party binaries are unmodified copies of the official GitHub release
+assets. MediaSip launches them as separate programs.
+
+The Chrome extension "Get cookies.txt LOCALLY" is a separate project, not
+bundled with MediaSip:
+    https://github.com/kairi003/Get-cookies.txt-LOCALLY
