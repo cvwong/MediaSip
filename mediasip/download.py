@@ -11,7 +11,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from . import constants as c
 from . import paths
@@ -134,6 +134,20 @@ def is_spotify_url(url: str) -> bool:
 
 def music_engine_for(url: str) -> str:
     return "spotdl" if is_spotify_url(url) else "yt-dlp"
+
+
+def is_youtube_playlist_url(url: str) -> bool:
+    """True for a playlist-only YouTube/YouTube Music URL.
+
+    URLs that also contain a video id (``watch?v=...&list=...``) are treated as
+    a single video, matching the ``--no-playlist`` flag used for downloads.
+    """
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host != "youtube.com" and not host.endswith(".youtube.com"):
+        return False
+    query = parse_qs(parsed.query)
+    return "list" in query and "v" not in query
 
 
 def build_video_format(quality: str, max_bitrate: str = "auto") -> str:
@@ -275,8 +289,15 @@ def build_ytdlp_music_command(
             "-x",
             "--audio-format",
             music_format,
+            "--embed-metadata",
         ]
     )
+    # WAV has no cover-art slot; yt-dlp reports a postprocessing error if
+    # thumbnail embedding is requested for it. Metadata still works.
+    if music_format != "wav":
+        args.extend(["--embed-thumbnail", "--convert-thumbnails", "jpg"])
+    if is_youtube_playlist_url(url):
+        args.extend(["--parse-metadata", "playlist_index:%(meta_track)s"])
     if music_format not in c.LOSSLESS_FORMATS and bitrate != "auto":
         args.extend(["--audio-quality", f"{bitrate.rstrip('kK')}K"])
     args.extend(["-P", str(directory), "-o", OUTPUT_TEMPLATE])

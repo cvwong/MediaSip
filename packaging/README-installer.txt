@@ -4,7 +4,9 @@ MediaSip - music and video downloader
 MediaSip turns shared links into music files and MP4 videos:
 
   * Paste a music link -> choose a folder -> pick the audio format and bitrate.
-    Spotify links use SpotDL. Other music links are downloaded as audio by yt-dlp.
+    Spotify links use SpotDL. Other music links are downloaded as audio by
+    yt-dlp, with artist/album tags and embedded JPEG cover art (except WAV,
+    which supports metadata but not cover art).
   * Paste a video link -> choose a folder -> pick a resolution and optional
     maximum video bitrate. yt-dlp uses:
         -f bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4] --merge-output-format mp4

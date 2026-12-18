@@ -16,6 +16,7 @@ from mediasip.download import (
     build_video_format,
     build_ytdlp_music_command,
     clean_process_line,
+    is_youtube_playlist_url,
     is_spotify_url,
     line_tag,
     looks_like_spotdl_error,
@@ -75,6 +76,23 @@ class UrlTests(unittest.TestCase):
         self.assertEqual(
             music_engine_for("https://music.youtube.com/watch?v=abc"), "yt-dlp"
         )
+
+    def test_playlist_url_detection(self) -> None:
+        self.assertTrue(
+            is_youtube_playlist_url(
+                "https://music.youtube.com/playlist?list=OLAK5uy_abc"
+            )
+        )
+        self.assertTrue(
+            is_youtube_playlist_url("https://www.youtube.com/playlist?list=PLabc")
+        )
+        self.assertFalse(
+            is_youtube_playlist_url(
+                "https://www.youtube.com/watch?v=abc&list=PLxyz"
+            )
+        )
+        self.assertFalse(is_youtube_playlist_url("https://youtu.be/abc"))
+        self.assertFalse(is_youtube_playlist_url("https://example.com/playlist?list=x"))
 
 
 class FormatAndCommandTests(unittest.TestCase):
@@ -187,6 +205,10 @@ class FormatAndCommandTests(unittest.TestCase):
         self.assertIn("-x", command)
         self.assertEqual(command[command.index("--audio-format") + 1], "mp3")
         self.assertEqual(command[command.index("--audio-quality") + 1], "192K")
+        self.assertIn("--embed-metadata", command)
+        self.assertIn("--embed-thumbnail", command)
+        self.assertEqual(command[command.index("--convert-thumbnails") + 1], "jpg")
+        self.assertNotIn("--parse-metadata", command)
 
         auto = build_ytdlp_music_command(
             self.ytdlp,
@@ -206,6 +228,42 @@ class FormatAndCommandTests(unittest.TestCase):
         )
         self.assertNotIn("--audio-quality", flac)
         self.assertEqual(flac[flac.index("--audio-format") + 1], "flac")
+
+        wav = build_ytdlp_music_command(
+            self.ytdlp,
+            "https://youtu.be/abc",
+            self.save,
+            music_format="wav",
+            bitrate="320k",
+        )
+        self.assertIn("--embed-metadata", wav)
+        self.assertNotIn("--embed-thumbnail", wav)
+        self.assertNotIn("--convert-thumbnails", wav)
+
+    def test_ytdlp_playlist_adds_track_numbers(self) -> None:
+        playlist = build_ytdlp_music_command(
+            self.ytdlp,
+            "https://music.youtube.com/playlist?list=OLAK5uy_abc",
+            self.save,
+            music_format="mp3",
+            bitrate="192k",
+        )
+        self.assertIn("--parse-metadata", playlist)
+        self.assertEqual(
+            playlist[playlist.index("--parse-metadata") + 1],
+            "playlist_index:%(meta_track)s",
+        )
+        self.assertIn("--embed-thumbnail", playlist)
+
+        single = build_ytdlp_music_command(
+            self.ytdlp,
+            "https://music.youtube.com/watch?v=abc&list=OLAK5uy_abc",
+            self.save,
+            music_format="mp3",
+            bitrate="192k",
+        )
+        self.assertIn("--no-playlist", single)
+        self.assertNotIn("--parse-metadata", single)
 
     def test_video_spec_requires_ytdlp(self) -> None:
         self.ytdlp.unlink()

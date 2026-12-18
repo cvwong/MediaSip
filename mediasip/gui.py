@@ -818,7 +818,7 @@ class MediaSipApp:
             inner,
             text=(
                 "Spotify links use SpotDL. YouTube Music, SoundCloud and other "
-                "links become audio via yt-dlp."
+                "links become audio via yt-dlp with embedded tags and cover art."
             ),
             bg=CARD,
             fg=MUTED,

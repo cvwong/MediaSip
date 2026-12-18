@@ -20,7 +20,9 @@ Source code and releases: **https://github.com/cvwong/MediaSip**
 - **Music** - Spotify links (`open.spotify.com`, `spotify.link`, `spoti.fi`)
   are downloaded with **SpotDL**, including metadata and cover art. Other music
   links (YouTube Music, SoundCloud, etc.) are downloaded as audio with
-  **yt-dlp**.
+  **yt-dlp**. yt-dlp downloads embed artist, album, title and date tags plus a
+  JPEG cover (WAV embeds metadata but not cover art), so media servers such as
+  Navidrome show the correct artist and artwork.
 - **Music bitrate and format** - MP3, FLAC, OGG, OPUS, M4A or WAV; 64-320 kbps
   or automatic. FLAC/WAV ignore the bitrate selector.
 - **Video** - MP4 downloads with **yt-dlp**. Pick a resolution from 360p to 4K
@@ -62,20 +64,20 @@ Download the latest offline installer from the
 [GitHub Releases page](https://github.com/cvwong/MediaSip/releases/latest):
 
 ```text
-MediaSip-1.0.0-linux-x64-Installer.run
+MediaSip-1.0.1-linux-x64-Installer.run
 ```
 
 Make it executable and run it:
 
 ```bash
-chmod +x MediaSip-1.0.0-linux-x64-Installer.run
-./MediaSip-1.0.0-linux-x64-Installer.run
+chmod +x MediaSip-1.0.1-linux-x64-Installer.run
+./MediaSip-1.0.1-linux-x64-Installer.run
 ```
 
 For an unattended install:
 
 ```bash
-./MediaSip-1.0.0-linux-x64-Installer.run --yes
+./MediaSip-1.0.1-linux-x64-Installer.run --yes
 ```
 
 Installer options:
@@ -91,8 +93,8 @@ the two verified tool binaries, icons and an `install.sh`. Each release also
 includes a plain payload tarball for inspection and a SHA-256 checksums file:
 
 ```text
-MediaSip-1.0.0-linux-x64.tar.gz
-MediaSip-1.0.0-linux-x64-SHA256SUMS.txt
+MediaSip-1.0.1-linux-x64.tar.gz
+MediaSip-1.0.1-linux-x64-SHA256SUMS.txt
 ```
 
 The release bundles **SpotDL 4.6.0** and **yt-dlp 2026.12.12**. After
@@ -206,8 +208,14 @@ yt-dlp audio (non-Spotify music links):
 ```text
 yt-dlp --ignore-config --newline --no-playlist -f bestaudio/best -x
   --audio-format <fmt> [--audio-quality <bitrate>K]
+  --embed-metadata [--embed-thumbnail --convert-thumbnails jpg]
   -P <folder> -o "%(title)s [%(id)s].%(ext)s" [--cookies <file>] <url>
 ```
+
+For playlist-only YouTube/YouTube Music URLs, the option
+`--parse-metadata playlist_index:%(meta_track)s` records the playlist position
+as the track number. Thumbnail embedding is omitted for WAV because WAV has no
+cover-art slot and yt-dlp would fail the postprocessing step.
 
 yt-dlp video:
 
@@ -284,6 +292,8 @@ Live checks performed while building this release:
 - yt-dlp downloaded a public video with the exact requested MP4 selector and
   merged it to MP4.
 - yt-dlp converted audio to a 192 kbps MP3.
+- yt-dlp embedded artist, album, date and JPEG cover art in a YouTube Music MP3
+  and successfully re-tagged an existing file in place.
 - The updater downloaded and installed both tools from GitHub, verified both,
   recorded `tools.json`, and reported them up to date afterwards.
 - The offline installer installed into a clean test home with its app, icons,
@@ -308,6 +318,11 @@ Live checks performed while building this release:
   SpotDL error lines. SpotDL can exit with status 0 even when a track failed;
   MediaSip inspects its output and new files rather than trusting the exit code
   alone.
+- **Old yt-dlp downloads show "Unknown Artist" in Navidrome**: versions before
+  1.0.1 did not add `--embed-metadata`/`--embed-thumbnail` to yt-dlp music
+  downloads. Install 1.0.1, then paste the same link and choose the same folder:
+  yt-dlp reuses existing audio files and adds the missing tags and cover art in
+  place. Rescan the Navidrome library afterwards.
 
 ## Third-party components
 
