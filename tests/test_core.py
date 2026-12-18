@@ -28,6 +28,7 @@ from mediasip.download import (
     parse_spotdl_progress,
     parse_ytdlp_progress,
 )
+from mediasip.gui import validate_folder_name
 from mediasip.tools import (
     PlatformInfo,
     Release,
@@ -93,6 +94,40 @@ class UrlTests(unittest.TestCase):
         )
         self.assertFalse(is_youtube_playlist_url("https://youtu.be/abc"))
         self.assertFalse(is_youtube_playlist_url("https://example.com/playlist?list=x"))
+
+
+class FolderNameTests(unittest.TestCase):
+    def test_valid_names_are_trimmed(self) -> None:
+        self.assertEqual(validate_folder_name("  Road Trip  "), ("Road Trip", None))
+        self.assertEqual(
+            validate_folder_name("Chicane - Far From The Maddening Crowds"),
+            ("Chicane - Far From The Maddening Crowds", None),
+        )
+        self.assertEqual(validate_folder_name("Café 2024"), ("Café 2024", None))
+
+    def test_invalid_names_are_rejected(self) -> None:
+        for name in (
+            "",
+            "   ",
+            ".",
+            "..",
+            "a/b",
+            "a\\b",
+            "a:b",
+            "a*b",
+            "a?b",
+            'a"b',
+            "a<b",
+            "a>b",
+            "a|b",
+            "bad\nname",
+            "trailing.",
+            "x" * 256,
+        ):
+            with self.subTest(name=name):
+                cleaned, error = validate_folder_name(name)
+                self.assertIsNone(cleaned)
+                self.assertIsNotNone(error)
 
 
 class FormatAndCommandTests(unittest.TestCase):

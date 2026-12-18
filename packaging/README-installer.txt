@@ -6,7 +6,10 @@ MediaSip turns shared links into music files and MP4 videos:
   * Paste a music link -> choose a folder -> pick the audio format and bitrate.
     Spotify links use SpotDL. Other music links are downloaded as audio by
     yt-dlp, with artist/album tags and embedded JPEG cover art (except WAV,
-    which supports metadata but not cover art).
+    which supports metadata but not cover art). Clear empties the link field
+    for the next link.
+  * Each default save folder card has a New folder button. It creates a
+    subfolder inside the shown folder and selects it as the new default.
   * Paste a video link -> choose a folder -> pick a resolution and optional
     maximum video bitrate. yt-dlp uses:
         -f bv[ext=mp4]+ba[ext=m4a]/b[ext=mp4] --merge-output-format mp4

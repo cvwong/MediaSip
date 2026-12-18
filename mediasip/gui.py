@@ -189,6 +189,156 @@ class NavItem(tk.Frame):
         self.badge.configure(text="●" if visible else "")
 
 
+_INVALID_FOLDER_CHARACTERS = frozenset('<>:"/\\|?*') | frozenset(
+    chr(code) for code in range(32)
+)
+
+
+def validate_folder_name(value: str) -> tuple[str | None, str | None]:
+    """Return ``(clean_name, error)`` for a single folder name typed by a user."""
+    name = (value or "").strip()
+    if not name:
+        return None, "Enter a folder name."
+    if name in (".", ".."):
+        return None, "That folder name is not available. Choose another."
+    if any(character in _INVALID_FOLDER_CHARACTERS for character in name):
+        return None, 'Folder names cannot contain < > : " / \\ | ? * or control characters.'
+    if name.endswith("."):
+        return None, "Folder names cannot end with a dot."
+    if len(name.encode("utf-8")) > 255:
+        return None, "That folder name is too long."
+    return name, None
+
+
+class NewFolderDialog(tk.Toplevel):
+    """Small dark modal for naming a new subfolder of the default save folder."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        app: "MediaSipApp",
+        kind: str,
+        parent_dir: Path,
+    ) -> None:
+        super().__init__(parent)
+        self.app = app
+        self.kind = kind
+        self.parent_dir = Path(parent_dir)
+        self.result: str | None = None
+        noun = "music" if kind == "music" else "video"
+
+        self.withdraw()
+        self.title(f"New {noun} folder")
+        self.configure(bg=BG)
+        self.resizable(False, False)
+        self.transient(parent)
+        self.protocol("WM_DELETE_WINDOW", self._cancel)
+        self.bind("<Escape>", self._cancel)
+        self.bind("<Return>", self._submit)
+
+        content = tk.Frame(self, bg=BG)
+        content.pack(fill="both", expand=True, padx=20, pady=18)
+        tk.Label(
+            content,
+            text=f"New {noun} folder",
+            bg=BG,
+            fg=TEXT,
+            font=app.font_h2,
+            anchor="w",
+        ).pack(fill="x")
+        tk.Label(
+            content,
+            text=f"Create a folder inside:\n{self.parent_dir}",
+            bg=BG,
+            fg=MUTED,
+            font=app.font_small,
+            justify="left",
+            anchor="w",
+            wraplength=440,
+        ).pack(fill="x", pady=(8, 14))
+        tk.Label(
+            content,
+            text="FOLDER NAME",
+            bg=BG,
+            fg=MUTED,
+            font=app.font_overline,
+            anchor="w",
+        ).pack(anchor="w")
+        self.name_var = StringVar()
+        entry_frame, self.entry = app._field(content, self.name_var)
+        entry_frame.pack(fill="x", pady=(6, 0))
+        self.error_label = tk.Label(
+            content,
+            text="",
+            bg=BG,
+            fg=DANGER,
+            font=app.font_small,
+            justify="left",
+            anchor="w",
+            wraplength=440,
+        )
+        self.error_label.pack(fill="x", pady=(6, 0))
+        buttons = tk.Frame(content, bg=BG)
+        buttons.pack(fill="x", pady=(8, 0))
+        app._button(
+            buttons,
+            "Create folder",
+            self._submit,
+            kind="primary",
+            small=True,
+        ).pack(side="right")
+        app._button(
+            buttons,
+            "Cancel",
+            self._cancel,
+            kind="secondary",
+            small=True,
+        ).pack(side="right", padx=(0, 8))
+
+        self.update_idletasks()
+        width = max(460, self.winfo_reqwidth())
+        height = max(self.winfo_reqheight(), 1)
+        if parent.winfo_viewable():
+            x = parent.winfo_rootx() + max(0, (parent.winfo_width() - width) // 2)
+            y = parent.winfo_rooty() + max(
+                0, (parent.winfo_height() - height) // 3
+            )
+        else:
+            x = max(0, (self.winfo_screenwidth() - width) // 2)
+            y = max(0, (self.winfo_screenheight() - height) // 3)
+        self.minsize(width, height)
+        self.geometry(f"+{x}+{y}")
+
+    def show(self) -> str | None:
+        self.deiconify()
+        self.lift()
+        self.wait_visibility()
+        self.grab_set()
+        self.entry.focus_set()
+        self.wait_window(self)
+        return self.result
+
+    def _submit(self, _event=None) -> None:
+        name, error = validate_folder_name(self.name_var.get())
+        if error:
+            self.error_label.configure(text=error)
+            self.entry.focus_set()
+            return
+        self.result = name
+        self._close()
+
+    def _cancel(self, _event=None) -> None:
+        self.result = None
+        self._close()
+
+    def _close(self) -> None:
+        try:
+            self.grab_release()
+        except tk.TclError:
+            pass
+        self.destroy()
+
+
 class MediaSipApp:
     """Main window and controller."""
 
@@ -804,7 +954,7 @@ class MediaSipApp:
             fg=MUTED,
             font=self.font_small,
         )
-        self.music_engine_label.grid(row=0, column=1, sticky="e")
+        self.music_engine_label.grid(row=0, column=1, columnspan=2, sticky="e")
         entry_frame, self.music_entry = self._field(inner, self.music_url_var)
         entry_frame.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         self._button(
@@ -814,6 +964,14 @@ class MediaSipApp:
             kind="secondary",
             small=True,
         ).grid(row=1, column=1, sticky="ns", padx=(8, 0), pady=(8, 0))
+        self.music_clear_btn = self._button(
+            inner,
+            "Clear",
+            self._clear_music_link,
+            kind="secondary",
+            small=True,
+        )
+        self.music_clear_btn.grid(row=1, column=2, sticky="ns", padx=(6, 0), pady=(8, 0))
         helper = tk.Label(
             inner,
             text=(
@@ -826,7 +984,7 @@ class MediaSipApp:
             justify="left",
             anchor="w",
         )
-        helper.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        helper.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         self._autowrap(helper)
 
         _card, inner = self._card(body, top_pad=12)
@@ -904,7 +1062,7 @@ class MediaSipApp:
             bg=CARD,
             fg=MUTED,
             font=self.font_small,
-        ).grid(row=0, column=1, sticky="e")
+        ).grid(row=0, column=1, columnspan=2, sticky="e")
         entry_frame, self.video_entry = self._field(inner, self.video_url_var)
         entry_frame.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         self._button(
@@ -914,6 +1072,14 @@ class MediaSipApp:
             kind="secondary",
             small=True,
         ).grid(row=1, column=1, sticky="ns", padx=(8, 0), pady=(8, 0))
+        self.video_clear_btn = self._button(
+            inner,
+            "Clear",
+            self._clear_video_link,
+            kind="secondary",
+            small=True,
+        )
+        self.video_clear_btn.grid(row=1, column=2, sticky="ns", padx=(6, 0), pady=(8, 0))
         helper = tk.Label(
             inner,
             text=(
@@ -926,7 +1092,7 @@ class MediaSipApp:
             justify="left",
             anchor="w",
         )
-        helper.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        helper.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         self._autowrap(helper)
 
         _card, inner = self._card(body, top_pad=12)
@@ -1005,28 +1171,38 @@ class MediaSipApp:
         _card, inner = self._card(parent, top_pad=12)
         inner.columnconfigure(0, weight=1)
         self._overline(inner, "DEFAULT SAVE FOLDER").grid(
-            row=0, column=0, columnspan=2, sticky="w"
+            row=0, column=0, columnspan=3, sticky="w"
         )
         variable = self.music_dir_var if kind == "music" else self.video_dir_var
         entry_frame, _entry = self._field(inner, variable, readonly=True)
         entry_frame.grid(row=1, column=0, sticky="ew", pady=(8, 0))
         self._button(
             inner,
+            "New folder",
+            lambda page_kind=kind: self._on_new_folder(page_kind),
+            kind="secondary",
+            small=True,
+        ).grid(row=1, column=1, sticky="ns", padx=(8, 0), pady=(8, 0))
+        self._button(
+            inner,
             "Change",
             lambda page_kind=kind: self._choose_default_dir(page_kind),
             kind="secondary",
             small=True,
-        ).grid(row=1, column=1, sticky="ns", padx=(8, 0), pady=(8, 0))
+        ).grid(row=1, column=2, sticky="ns", padx=(6, 0), pady=(8, 0))
         note = tk.Label(
             inner,
-            text="A folder chooser opens every time you click Download, starting here.",
+            text=(
+                "New folder creates a subfolder here. A folder chooser still "
+                "opens every time you click Download."
+            ),
             bg=CARD,
             fg=MUTED,
             font=self.font_small,
             justify="left",
             anchor="w",
         )
-        note.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        note.grid(row=2, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         self._autowrap(note)
 
     def _build_tools_page(self, parent: tk.Misc) -> tk.Frame:
@@ -1711,6 +1887,68 @@ class MediaSipApp:
             self.video_url_var.set(text)
             self.video_entry.icursor("end")
             self.video_entry.focus_set()
+
+    def _clear_music_link(self) -> None:
+        self.music_url_var.set("")
+        self.music_entry.focus_set()
+
+    def _clear_video_link(self) -> None:
+        self.video_url_var.set("")
+        self.video_entry.focus_set()
+
+    def _prompt_new_folder_name(
+        self, kind: str, parent_dir: Path
+    ) -> str | None:
+        return NewFolderDialog(self.root, self, kind, parent_dir).show()
+
+    def _on_new_folder(self, kind: str) -> None:
+        variable = self.music_dir_var if kind == "music" else self.video_dir_var
+        noun = "music" if kind == "music" else "video"
+        fallback = "Music" if kind == "music" else "Videos"
+        parent = Path(self._starting_dir(variable.get(), fallback))
+        name = self._prompt_new_folder_name(kind, parent)
+        if not name:
+            return
+
+        folder = parent / name
+        created = False
+        if folder.exists():
+            if not folder.is_dir():
+                messagebox.showwarning(
+                    "Folder not created",
+                    f"A file with that name already exists:\n{folder}",
+                    parent=self.root,
+                )
+                self._log(f"Could not use folder {folder}: a file is in the way.", "warning")
+                return
+        else:
+            try:
+                folder.mkdir(parents=False, exist_ok=False)
+                created = True
+            except OSError as exc:
+                messagebox.showerror(
+                    "Could not create folder",
+                    f"Could not create:\n{folder}\n\n{exc.strerror or exc}",
+                    parent=self.root,
+                )
+                self._set_status("Could not create the new folder.", "error")
+                self._log(f"Could not create folder {folder}: {exc}", "error")
+                return
+
+        variable.set(str(folder))
+        self._save_settings()
+        if created:
+            self._set_status(
+                f"New {noun} folder set as default: {_short_path(folder, 56)}",
+                "success",
+            )
+            self._log(f"Created and selected the {noun} folder: {folder}", "info")
+        else:
+            self._set_status(
+                f"Existing folder set as default: {_short_path(folder, 56)}",
+                "muted",
+            )
+            self._log(f"Selected the existing {noun} folder: {folder}", "info")
 
     def _choose_default_dir(self, kind: str) -> None:
         variable = self.music_dir_var if kind == "music" else self.video_dir_var

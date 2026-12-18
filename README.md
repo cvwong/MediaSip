@@ -16,7 +16,8 @@ Source code and releases: **https://github.com/cvwong/MediaSip**
 ## Features
 
 - **Paste and download** - paste a full share message or just a URL. MediaSip
-  extracts the first valid HTTP(S) link and copies it into the field.
+  extracts the first valid HTTP(S) link and copies it into the field. A
+  **Clear** button beside **Paste** empties the field for the next link.
 - **Music** - Spotify links (`open.spotify.com`, `spotify.link`, `spoti.fi`)
   are downloaded with **SpotDL**, including metadata and cover art. Other music
   links (YouTube Music, SoundCloud, etc.) are downloaded as audio with
@@ -37,7 +38,8 @@ Source code and releases: **https://github.com/cvwong/MediaSip**
   filters to that selector. The UI shows the exact selector it will use.
 - **Separate save locations** - the Music and Video tabs each remember their
   own default folder and open a folder chooser for every download. A folder is
-  never chosen silently.
+  never chosen silently. Each save card has a **New folder** button that creates
+  a subfolder of the current default and selects it as the new default.
 - **Cookies** - load a Netscape `cookies.txt` exported by the Chrome extension
   **Get cookies.txt LOCALLY**. MediaSip validates and counts the entries, then
   passes the file to SpotDL as `--cookie-file` and to yt-dlp as `--cookies`.
@@ -64,20 +66,20 @@ Download the latest offline installer from the
 [GitHub Releases page](https://github.com/cvwong/MediaSip/releases/latest):
 
 ```text
-MediaSip-1.0.1-linux-x64-Installer.run
+MediaSip-1.0.2-linux-x64-Installer.run
 ```
 
 Make it executable and run it:
 
 ```bash
-chmod +x MediaSip-1.0.1-linux-x64-Installer.run
-./MediaSip-1.0.1-linux-x64-Installer.run
+chmod +x MediaSip-1.0.2-linux-x64-Installer.run
+./MediaSip-1.0.2-linux-x64-Installer.run
 ```
 
 For an unattended install:
 
 ```bash
-./MediaSip-1.0.1-linux-x64-Installer.run --yes
+./MediaSip-1.0.2-linux-x64-Installer.run --yes
 ```
 
 Installer options:
@@ -93,8 +95,8 @@ the two verified tool binaries, icons and an `install.sh`. Each release also
 includes a plain payload tarball for inspection and a SHA-256 checksums file:
 
 ```text
-MediaSip-1.0.1-linux-x64.tar.gz
-MediaSip-1.0.1-linux-x64-SHA256SUMS.txt
+MediaSip-1.0.2-linux-x64.tar.gz
+MediaSip-1.0.2-linux-x64-SHA256SUMS.txt
 ```
 
 The release bundles **SpotDL 4.6.0** and **yt-dlp 2026.12.12**. After
@@ -320,9 +322,10 @@ Live checks performed while building this release:
   alone.
 - **Old yt-dlp downloads show "Unknown Artist" in Navidrome**: versions before
   1.0.1 did not add `--embed-metadata`/`--embed-thumbnail` to yt-dlp music
-  downloads. Install 1.0.1, then paste the same link and choose the same folder:
-  yt-dlp reuses existing audio files and adds the missing tags and cover art in
-  place. Rescan the Navidrome library afterwards.
+  downloads. Install the latest release (1.0.2 or newer), then paste the same
+  link and choose the same folder: yt-dlp reuses existing audio files and adds
+  the missing tags and cover art in place. Rescan the Navidrome library
+  afterwards.
 
 ## Third-party components
 

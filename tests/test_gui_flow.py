@@ -10,7 +10,8 @@ from pathlib import Path
 from tkinter import Tk
 from unittest.mock import patch
 
-from mediasip.gui import MediaSipApp
+from mediasip.config import Settings
+from mediasip.gui import MediaSipApp, NewFolderDialog
 
 
 @unittest.skipUnless(os.environ.get("DISPLAY"), "requires an X display")
@@ -126,6 +127,56 @@ class GuiFlowTests(unittest.TestCase):
         self.assertEqual(str(self.app.download_music_btn["state"]), "normal")
         self.assertNotEqual(str(self.app.open_folder_btn["state"]), "normal")
         self.assertFalse(any(self.downloads.iterdir()))
+
+    def test_clear_buttons_empty_link_fields(self) -> None:
+        self.app.music_url_var.set("https://youtu.be/abc123")
+        self.app.video_url_var.set("https://example.com/video")
+        self.app._clear_music_link()
+        self.assertEqual(self.app.music_url_var.get(), "")
+        self.assertIn("waiting", self.app.music_engine_var.get())
+        self.app._clear_video_link()
+        self.assertEqual(self.app.video_url_var.get(), "")
+
+    def test_new_folder_creates_subfolder_and_sets_default(self) -> None:
+        self.app.music_dir_var.set(str(self.root))
+        with patch.object(
+            self.app, "_prompt_new_folder_name", return_value="Road Trip"
+        ):
+            self.app._on_new_folder("music")
+        new_folder = self.root / "Road Trip"
+        self.assertTrue(new_folder.is_dir())
+        self.assertEqual(Path(self.app.music_dir_var.get()), new_folder)
+        self.assertIn("New music folder", self.app.status_label.cget("text"))
+        self.assertEqual(
+            Settings.load(self.config / "config.json").music_dir,
+            str(new_folder),
+        )
+
+    def test_new_folder_selects_existing_folder(self) -> None:
+        existing = self.root / "Existing Video"
+        existing.mkdir()
+        self.app.video_dir_var.set(str(self.root))
+        with patch.object(
+            self.app, "_prompt_new_folder_name", return_value="Existing Video"
+        ):
+            self.app._on_new_folder("video")
+        self.assertEqual(Path(self.app.video_dir_var.get()), existing)
+        self.assertIn("Existing folder", self.app.status_label.cget("text"))
+        self.assertEqual(
+            Settings.load(self.config / "config.json").video_dir,
+            str(existing),
+        )
+
+    def test_new_folder_dialog_validates_name(self) -> None:
+        dialog = NewFolderDialog(self.tk, self.app, "music", self.root)
+        dialog.name_var.set("bad/name")
+        dialog._submit()
+        self.assertIsNone(dialog.result)
+        self.assertIn("cannot contain", dialog.error_label.cget("text"))
+        self.assertTrue(dialog.winfo_exists())
+        dialog.name_var.set("Road Trip")
+        dialog._submit()
+        self.assertEqual(dialog.result, "Road Trip")
 
 
 if __name__ == "__main__":
