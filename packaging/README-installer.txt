@@ -7,7 +7,8 @@ MediaSip turns shared links into music files and MP4 videos:
     Spotify links use SpotDL. Other music links are downloaded as audio by
     yt-dlp, with artist/album tags and embedded JPEG cover art (except WAV,
     which supports metadata but not cover art). Clear empties the link field
-    for the next link.
+    for the next link. Album playlists use their "Album - <release>" playlist
+    title as the album name so re-recordings are not merged into an older album.
   * Each default save folder card has a New folder button. It creates a
     subfolder inside the shown folder and selects it as the new default.
   * Paste a video link -> choose a folder -> pick a resolution and optional

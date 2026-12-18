@@ -275,7 +275,7 @@ class FormatAndCommandTests(unittest.TestCase):
         self.assertNotIn("--embed-thumbnail", wav)
         self.assertNotIn("--convert-thumbnails", wav)
 
-    def test_ytdlp_playlist_adds_track_numbers(self) -> None:
+    def test_ytdlp_playlist_adds_track_and_album_metadata(self) -> None:
         playlist = build_ytdlp_music_command(
             self.ytdlp,
             "https://music.youtube.com/playlist?list=OLAK5uy_abc",
@@ -283,10 +283,15 @@ class FormatAndCommandTests(unittest.TestCase):
             music_format="mp3",
             bitrate="192k",
         )
-        self.assertIn("--parse-metadata", playlist)
-        self.assertEqual(
-            playlist[playlist.index("--parse-metadata") + 1],
-            "playlist_index:%(meta_track)s",
+        metadata_args = [
+            playlist[index + 1]
+            for index, value in enumerate(playlist)
+            if value == "--parse-metadata"
+        ]
+        self.assertIn("playlist_index:%(meta_track)s", metadata_args)
+        self.assertIn(
+            "playlist_title:^Album - (?P<meta_album>.+)$",
+            metadata_args,
         )
         self.assertIn("--embed-thumbnail", playlist)
 

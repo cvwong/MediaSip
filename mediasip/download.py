@@ -297,7 +297,19 @@ def build_ytdlp_music_command(
     if music_format != "wav":
         args.extend(["--embed-thumbnail", "--convert-thumbnails", "jpg"])
     if is_youtube_playlist_url(url):
-        args.extend(["--parse-metadata", "playlist_index:%(meta_track)s"])
+        args.extend(
+            [
+                "--parse-metadata",
+                "playlist_index:%(meta_track)s",
+                # YouTube Music auto-generated album playlists are titled
+                # "Album - <release title>". The per-track album field can
+                # point at an older release with the same name; use the
+                # playlist release title so media servers keep the releases
+                # separate instead of merging them into one album.
+                "--parse-metadata",
+                "playlist_title:^Album - (?P<meta_album>.+)$",
+            ]
+        )
     if music_format not in c.LOSSLESS_FORMATS and bitrate != "auto":
         args.extend(["--audio-quality", f"{bitrate.rstrip('kK')}K"])
     args.extend(["-P", str(directory), "-o", OUTPUT_TEMPLATE])

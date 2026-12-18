@@ -23,7 +23,10 @@ Source code and releases: **https://github.com/cvwong/MediaSip**
   links (YouTube Music, SoundCloud, etc.) are downloaded as audio with
   **yt-dlp**. yt-dlp downloads embed artist, album, title and date tags plus a
   JPEG cover (WAV embeds metadata but not cover art), so media servers such as
-  Navidrome show the correct artist and artwork.
+  Navidrome show the correct artist and artwork. Album playlists (for example
+  YouTube Music's "Album - ..." playlists) use the release title from the
+  playlist as the album tag, so re-recordings stay separate from older albums
+  with a similar name.
 - **Music bitrate and format** - MP3, FLAC, OGG, OPUS, M4A or WAV; 64-320 kbps
   or automatic. FLAC/WAV ignore the bitrate selector.
 - **Video** - MP4 downloads with **yt-dlp**. Pick a resolution from 360p to 4K
@@ -66,20 +69,20 @@ Download the latest offline installer from the
 [GitHub Releases page](https://github.com/cvwong/MediaSip/releases/latest):
 
 ```text
-MediaSip-1.0.2-linux-x64-Installer.run
+MediaSip-1.0.3-linux-x64-Installer.run
 ```
 
 Make it executable and run it:
 
 ```bash
-chmod +x MediaSip-1.0.2-linux-x64-Installer.run
-./MediaSip-1.0.2-linux-x64-Installer.run
+chmod +x MediaSip-1.0.3-linux-x64-Installer.run
+./MediaSip-1.0.3-linux-x64-Installer.run
 ```
 
 For an unattended install:
 
 ```bash
-./MediaSip-1.0.2-linux-x64-Installer.run --yes
+./MediaSip-1.0.3-linux-x64-Installer.run --yes
 ```
 
 Installer options:
@@ -95,8 +98,8 @@ the two verified tool binaries, icons and an `install.sh`. Each release also
 includes a plain payload tarball for inspection and a SHA-256 checksums file:
 
 ```text
-MediaSip-1.0.2-linux-x64.tar.gz
-MediaSip-1.0.2-linux-x64-SHA256SUMS.txt
+MediaSip-1.0.3-linux-x64.tar.gz
+MediaSip-1.0.3-linux-x64-SHA256SUMS.txt
 ```
 
 The release bundles **SpotDL 4.6.0** and **yt-dlp 2026.12.12**. After
@@ -214,10 +217,14 @@ yt-dlp --ignore-config --newline --no-playlist -f bestaudio/best -x
   -P <folder> -o "%(title)s [%(id)s].%(ext)s" [--cookies <file>] <url>
 ```
 
-For playlist-only YouTube/YouTube Music URLs, the option
-`--parse-metadata playlist_index:%(meta_track)s` records the playlist position
-as the track number. Thumbnail embedding is omitted for WAV because WAV has no
-cover-art slot and yt-dlp would fail the postprocessing step.
+For playlist-only YouTube/YouTube Music URLs, MediaSip adds
+`--parse-metadata playlist_index:%(meta_track)s` to record the playlist
+position as the track number. It also adds
+`--parse-metadata "playlist_title:^Album - (?P<meta_album>.+)$"`, which uses the
+release title of YouTube Music's auto-generated "Album - ..." playlists as the
+album name, so a new release does not merge into an older album in Navidrome.
+Thumbnail embedding is omitted for WAV because WAV has no cover-art slot and
+yt-dlp would fail the postprocessing step.
 
 yt-dlp video:
 
@@ -322,10 +329,18 @@ Live checks performed while building this release:
   alone.
 - **Old yt-dlp downloads show "Unknown Artist" in Navidrome**: versions before
   1.0.1 did not add `--embed-metadata`/`--embed-thumbnail` to yt-dlp music
-  downloads. Install the latest release (1.0.2 or newer), then paste the same
+  downloads. Install the latest release (1.0.3 or newer), then paste the same
   link and choose the same folder: yt-dlp reuses existing audio files and adds
   the missing tags and cover art in place. Rescan the Navidrome library
   afterwards.
+- **Newly copied tracks are inside an older album in Navidrome**: before 1.0.3,
+  yt-dlp used the per-track album field, which can name an older release with
+  the same title (for example, an original album instead of its re-recording).
+  Install 1.0.3 or newer, re-run the same album-playlist link into the same
+  folder, and rescan Navidrome. The files are now tagged with the release title
+  from the playlist, so Navidrome creates a separate album. Also confirm the
+  files were copied into the library folder Navidrome actually mounts as
+  `/music`; for Docker, use the host side of that volume.
 
 ## Third-party components
 

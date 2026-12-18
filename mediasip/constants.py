@@ -4,7 +4,7 @@ from __future__ import annotations
 
 APP_ID = "mediasip"
 APP_NAME = "MediaSip"
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 
 # Music tab choices. The values are what the engines understand.
 MUSIC_FORMATS: tuple[tuple[str, str], ...] = (
